@@ -1,0 +1,343 @@
+
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.util.ArrayList;
+
+public class SmartRecipeFinder extends JFrame {
+
+    private JTextField nameField, searchField;
+    private JComboBox<String> categoryBox;
+    private JTextArea ingredientsArea, instructionsArea;
+    private DefaultListModel<String> recipeModel;
+    private JList<String> recipeList;
+    private ArrayList<Recipe> recipes;
+
+    public SmartRecipeFinder() {
+        setTitle("Smart Recipe Finder");
+        setSize(850, 600);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+
+        recipes = new ArrayList<>();
+        recipeModel = new DefaultListModel<>();
+
+        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
+        mainPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
+        mainPanel.setBackground(new Color(245, 248, 240));
+
+        JLabel title = new JLabel("Smart Recipe Finder");
+        title.setFont(new Font("Arial", Font.BOLD, 28));
+        title.setForeground(new Color(40, 110, 65));
+        title.setHorizontalAlignment(JLabel.CENTER);
+
+        mainPanel.add(title, BorderLayout.NORTH);
+
+        JPanel formPanel = new JPanel(new GridLayout(0, 1, 5, 5));
+        formPanel.setBackground(new Color(245, 248, 240));
+
+        nameField = new JTextField();
+        categoryBox = new JComboBox<>(new String[]{
+            "Breakfast", "Lunch", "Dinner", "Snacks", "Dessert"
+        });
+
+        ingredientsArea = new JTextArea(4, 20);
+        instructionsArea = new JTextArea(4, 20);
+
+        ingredientsArea.setLineWrap(true);
+        instructionsArea.setLineWrap(true);
+
+        formPanel.add(new JLabel("Recipe Name:"));
+        formPanel.add(nameField);
+
+        formPanel.add(new JLabel("Category:"));
+        formPanel.add(categoryBox);
+
+        formPanel.add(new JLabel("Ingredients:"));
+        formPanel.add(new JScrollPane(ingredientsArea));
+
+        formPanel.add(new JLabel("Preparation Instructions:"));
+        formPanel.add(new JScrollPane(instructionsArea));
+
+        JButton addButton = new JButton("Add Recipe");
+        JButton editButton = new JButton("Edit Recipe");
+        JButton deleteButton = new JButton("Delete Recipe");
+        JButton favoriteButton = new JButton("Toggle Favorite");
+        JButton viewButton = new JButton("View Recipe");
+
+        JPanel buttonPanel = new JPanel(new GridLayout(1, 0, 5, 5));
+        buttonPanel.add(addButton);
+        buttonPanel.add(editButton);
+        buttonPanel.add(deleteButton);
+        buttonPanel.add(favoriteButton);
+        buttonPanel.add(viewButton);
+
+        JPanel leftPanel = new JPanel(new BorderLayout(5, 10));
+        leftPanel.setBackground(new Color(245, 248, 240));
+        leftPanel.add(formPanel, BorderLayout.CENTER);
+        leftPanel.add(buttonPanel, BorderLayout.SOUTH);
+
+        searchField = new JTextField();
+        JButton searchButton = new JButton("Search");
+        JButton showAllButton = new JButton("Show All");
+        JButton favoritesButton = new JButton("Favorites");
+
+        JPanel searchPanel = new JPanel(new BorderLayout(5, 5));
+        searchPanel.add(searchField, BorderLayout.CENTER);
+        searchPanel.add(searchButton, BorderLayout.EAST);
+
+        JPanel filterPanel = new JPanel(new GridLayout(1, 2, 5, 5));
+        filterPanel.add(showAllButton);
+        filterPanel.add(favoritesButton);
+
+        JPanel rightPanel = new JPanel(new BorderLayout(5, 10));
+        rightPanel.add(new JLabel("Recipe List"), BorderLayout.NORTH);
+
+        recipeList = new JList<>(recipeModel);
+        recipeList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        rightPanel.add(new JScrollPane(recipeList), BorderLayout.CENTER);
+
+        JPanel topRight = new JPanel(new BorderLayout(5, 5));
+        topRight.add(searchPanel, BorderLayout.NORTH);
+        topRight.add(filterPanel, BorderLayout.SOUTH);
+        rightPanel.add(topRight, BorderLayout.SOUTH);
+
+        JSplitPane splitPane = new JSplitPane(
+            JSplitPane.HORIZONTAL_SPLIT,
+            leftPanel,
+            rightPanel
+        );
+        splitPane.setResizeWeight(0.55);
+
+        mainPanel.add(splitPane, BorderLayout.CENTER);
+        add(mainPanel);
+
+        addButton.addActionListener(e -> addRecipe());
+        editButton.addActionListener(e -> editRecipe());
+        deleteButton.addActionListener(e -> deleteRecipe());
+        favoriteButton.addActionListener(e -> toggleFavorite());
+        viewButton.addActionListener(e -> viewRecipe());
+
+        searchButton.addActionListener(e -> searchRecipes());
+        showAllButton.addActionListener(e -> showAllRecipes());
+        favoritesButton.addActionListener(e -> showFavorites());
+
+        setVisible(true);
+    }
+
+    private void addRecipe() {
+        String name = nameField.getText().trim();
+        String category = (String) categoryBox.getSelectedItem();
+        String ingredients = ingredientsArea.getText().trim();
+        String instructions = instructionsArea.getText().trim();
+
+        if (name.isEmpty() || ingredients.isEmpty()
+                || instructions.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                this, "Please fill all recipe details."
+            );
+            return;
+        }
+
+        Recipe recipe = new Recipe(
+            name, category, ingredients, instructions
+        );
+
+        recipes.add(recipe);
+        refreshList();
+
+        clearFields();
+
+        JOptionPane.showMessageDialog(
+            this, "Recipe added successfully!"
+        );
+    }
+
+    private void editRecipe() {
+        int index = recipeList.getSelectedIndex();
+
+        if (index == -1) {
+            JOptionPane.showMessageDialog(
+                this, "Please select a recipe to edit."
+            );
+            return;
+        }
+
+        Recipe recipe = getSelectedRecipe();
+
+        if (recipe == null) {
+            return;
+        }
+
+        String name = nameField.getText().trim();
+        String ingredients = ingredientsArea.getText().trim();
+        String instructions = instructionsArea.getText().trim();
+
+        if (name.isEmpty() || ingredients.isEmpty()
+                || instructions.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                this, "Please fill all recipe details."
+            );
+            return;
+        }
+
+        recipe.name = name;
+        recipe.category = (String) categoryBox.getSelectedItem();
+        recipe.ingredients = ingredients;
+        recipe.instructions = instructions;
+
+        refreshList();
+
+        JOptionPane.showMessageDialog(
+            this, "Recipe updated successfully!"
+        );
+    }
+
+    private void deleteRecipe() {
+        Recipe recipe = getSelectedRecipe();
+
+        if (recipe == null) {
+            return;
+        }
+
+        int choice = JOptionPane.showConfirmDialog(
+            this,
+            "Are you sure you want to delete this recipe?",
+            "Confirm Delete",
+            JOptionPane.YES_NO_OPTION
+        );
+
+        if (choice == JOptionPane.YES_OPTION) {
+            recipes.remove(recipe);
+            refreshList();
+            clearFields();
+        }
+    }
+
+    private void toggleFavorite() {
+        Recipe recipe = getSelectedRecipe();
+
+        if (recipe == null) {
+            return;
+        }
+
+        recipe.favorite = !recipe.favorite;
+        refreshList();
+
+        JOptionPane.showMessageDialog(
+            this,
+            recipe.favorite
+                ? "Added to favorites!"
+                : "Removed from favorites!"
+        );
+    }
+
+    private void viewRecipe() {
+        Recipe recipe = getSelectedRecipe();
+
+        if (recipe == null) {
+            return;
+        }
+
+        String details =
+            "Recipe: " + recipe.name +
+            "\nCategory: " + recipe.category +
+            "\nFavorite: " + (recipe.favorite ? "Yes" : "No") +
+            "\n\nIngredients:\n" + recipe.ingredients +
+            "\n\nPreparation Instructions:\n" + recipe.instructions;
+
+        JOptionPane.showMessageDialog(
+            this, details, "Recipe Details",
+            JOptionPane.INFORMATION_MESSAGE
+        );
+    }
+
+    private void searchRecipes() {
+        String keyword = searchField.getText().trim().toLowerCase();
+
+        recipeModel.clear();
+
+        for (Recipe recipe : recipes) {
+            if (recipe.name.toLowerCase().contains(keyword)
+                    || recipe.category.toLowerCase().contains(keyword)) {
+                recipeModel.addElement(getDisplayName(recipe));
+            }
+        }
+    }
+
+    private void showAllRecipes() {
+        refreshList();
+    }
+
+    private void showFavorites() {
+        recipeModel.clear();
+
+        for (Recipe recipe : recipes) {
+            if (recipe.favorite) {
+                recipeModel.addElement(getDisplayName(recipe));
+            }
+        }
+    }
+
+    private Recipe getSelectedRecipe() {
+        int index = recipeList.getSelectedIndex();
+
+        if (index == -1 || index >= recipeModel.size()) {
+            JOptionPane.showMessageDialog(
+                this, "Please select a recipe."
+            );
+            return null;
+        }
+
+        String selected = recipeModel.getElementAt(index);
+
+        for (Recipe recipe : recipes) {
+            if (getDisplayName(recipe).equals(selected)) {
+                return recipe;
+            }
+        }
+
+        return null;
+    }
+
+    private String getDisplayName(Recipe recipe) {
+        return recipe.name + " (" + recipe.category + ")"
+            + (recipe.favorite ? " ★" : "");
+    }
+
+    private void refreshList() {
+        recipeModel.clear();
+
+        for (Recipe recipe : recipes) {
+            recipeModel.addElement(getDisplayName(recipe));
+        }
+    }
+
+    private void clearFields() {
+        nameField.setText("");
+        ingredientsArea.setText("");
+        instructionsArea.setText("");
+        categoryBox.setSelectedIndex(0);
+    }
+
+    static class Recipe {
+        String name;
+        String category;
+        String ingredients;
+        String instructions;
+        boolean favorite;
+
+        Recipe(String name, String category,
+               String ingredients, String instructions) {
+            this.name = name;
+            this.category = category;
+            this.ingredients = ingredients;
+            this.instructions = instructions;
+            this.favorite = false;
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(SmartRecipeFinder::new);
+    }
+}
